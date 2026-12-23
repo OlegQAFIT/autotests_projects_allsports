@@ -9,6 +9,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 import allure
 import pytest
 import requests
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -291,11 +292,21 @@ def _assert_images_are_loaded(driver) -> None:
 
 def _assert_map_is_rendered(driver) -> None:
     driver.execute_script("window.scrollTo(0, document.body.scrollHeight * 0.65);")
-    WebDriverWait(driver, PAGE_LOAD_TIMEOUT_SECONDS).until(
-        lambda current_driver: current_driver.find_elements(
-            By.CSS_SELECTOR, "#map .mapboxgl-canvas, .contacts-map .mapboxgl-canvas"
+    try:
+        WebDriverWait(driver, PAGE_LOAD_TIMEOUT_SECONDS).until(
+            lambda current_driver: current_driver.find_elements(
+                By.CSS_SELECTOR, "#map .mapboxgl-canvas, .contacts-map .mapboxgl-canvas"
+            )
         )
-    )
+    except TimeoutException as error:
+        state = driver.execute_script("""
+            const canvas = document.createElement('canvas');
+            return {
+                mapContainer: Boolean(document.querySelector('#map, .contacts-map')),
+                webgl2: Boolean(canvas.getContext('webgl2')),
+            };
+        """)
+        raise AssertionError(f"Map canvas did not appear; browser state: {state}") from error
 
 
 def _assert_app_links_are_available(driver) -> None:

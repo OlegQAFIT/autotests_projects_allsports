@@ -273,11 +273,17 @@ def _find_matching_cached_chromedriver(browser_major: int | None) -> str | None:
     return candidates[0][1]
 
 
-def create_chrome(headless: bool = False):
+def create_chrome(headless: bool = False, *, software_webgl: bool = False):
     chrome_options = ChromeOption()
     if headless:
         chrome_options.add_argument('--headless=new')
         chrome_options.add_argument('window-size=1900x1600')
+        if software_webgl:
+            # CI runners may have no GPU and Chrome no longer falls back to
+            # software WebGL automatically. Limit the opt-in to this caller.
+            chrome_options.add_argument('--use-gl=angle')
+            chrome_options.add_argument('--use-angle=swiftshader-webgl')
+            chrome_options.add_argument('--enable-unsafe-swiftshader')
 
     chrome_options.add_argument('--disable-notifications')
     chrome_options.add_argument('--disable-dev-shm-usage')

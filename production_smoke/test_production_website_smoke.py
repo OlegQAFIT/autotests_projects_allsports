@@ -1,5 +1,7 @@
 """Production-only website checks executed by the scheduled smoke workflow."""
 
+import os
+
 import allure
 import pytest
 import requests
@@ -49,7 +51,10 @@ def production_paths() -> dict[str, tuple[set[str], list[str]]]:
 
 @pytest.fixture(scope="module")
 def driver(pytestconfig):
-    browser = create_chrome(pytestconfig.getoption("--headless"))
+    browser = create_chrome(
+        pytestconfig.getoption("--headless"),
+        software_webgl=os.getenv("GITHUB_ACTIONS") == "true",
+    )
     browser.implicitly_wait(2)
     yield browser
     browser.quit()
